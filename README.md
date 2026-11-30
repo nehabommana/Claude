@@ -18,7 +18,7 @@ storyboard.json
    │  parse + validate            (Phase 1 ✅)
    ▼
 scene plan
-   │  image/layer generation      (Phase 4)   [ImageBackend]  ← character reference sheets
+   │  image/layer generation      (Phase 4 ✅) [ImageBackend]  ← character reference sheets
    ▼
 transparent PNG layers  (bg / mid / characters / props)
    │  keyframer: camera + depth   (Phase 2 ✅)
@@ -72,7 +72,26 @@ sketchreel info examples/street_food_story.json
 sketchreel plan examples/street_food_story.json
 ```
 
-`gen-assets` and `build` are declared and will be filled in over Phases 4–6.
+`build` is declared and will be filled in by Phase 6.
+
+### Generate layer assets
+
+```bash
+# Default 'stub' backend: dependency-free placeholder PNGs (free, offline).
+# Writes character sheets to out/assets/_characters/ and layers to
+# out/assets/<scene>/<layer>.png — exactly where the renderer looks.
+sketchreel gen-assets examples/street_food_story.json
+
+# Then render for real (no --placeholders needed; the assets now exist):
+sketchreel render examples/street_food_story.json -o out/preview.mp4
+```
+
+Backends are pluggable via `--backend`. `separate` mode (default) generates one
+transparent PNG per layer; `--mode segment` generates a full scene and splits
+it with a segmentation backend (`--segmentation`), falling back to per-layer
+generation when the segmenter isn't a real one. Character layers are always
+conditioned on their reference sheet so the character stays consistent across
+scenes. Existing assets are skipped unless you pass `--overwrite`.
 
 ### Preview a video now (free, local)
 
@@ -144,6 +163,6 @@ python -m sketchreel.cli info examples/street_food_story.json
 | 1 | Storyboard + RenderSpec models, loader, validator, CLI, example | ✅ done |
 | 2 | Keyframer: camera + depth → layer keyframes, text/audio/transitions | ✅ done |
 | 3 | Renderer interface + MoviePy/FFmpeg renderer + placeholder preview | ✅ done |
-| 4 | Image/layer generation (separate + SAM/inpaint) + character consistency | next |
-| 5 | TTS, text overlays, live-action stitching | planned |
+| 4 | Image/layer generation (interface + stub + separate/segment modes) + character consistency | ✅ done |
+| 5 | TTS, text overlays, live-action stitching | next |
 | 6 | Vision review loop + orchestrating agent | planned |

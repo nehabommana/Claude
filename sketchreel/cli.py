@@ -148,6 +148,43 @@ def _cmd_render(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_gen_assets(args: argparse.Namespace) -> int:
+    from .generate import generate_assets, get_backend, get_segmentation
+
+    try:
+        sb, warnings = load_storyboard_warnings(args.storyboard)
+    except (StoryboardError, OSError) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+    for w in warnings:
+        print(f"warning: {w}", file=sys.stderr)
+
+    try:
+        backend = get_backend(args.backend)
+        seg = get_segmentation(args.segmentation) if args.mode == "segment" else None
+    except ValueError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+
+    try:
+        manifest = generate_assets(
+            sb, backend, assets_dir=args.assets_dir, mode=args.mode,
+            segmentation=seg, overwrite=args.overwrite,
+        )
+    except ImportError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+
+    print(f"backend '{backend.name}' (mode: {args.mode}) -> {manifest.count} asset(s)")
+    print(f"  character sheets : {len(manifest.character_sheets)}")
+    print(f"  layers           : {len(manifest.layers)}")
+    if manifest.skipped:
+        print(f"  skipped (exist)  : {len(manifest.skipped)}  (use --overwrite to regenerate)")
+    for note in manifest.notes:
+        print(f"  note: {note}", file=sys.stderr)
+    return 0
+
+
 def _not_yet(phase: str):
     def _run(args: argparse.Namespace) -> int:
         print(f"'{args.command}' lands in {phase}. Not implemented yet.", file=sys.stderr)
@@ -191,8 +228,16 @@ def build_parser() -> argparse.ArgumentParser:
     rd.add_argument("--crf", type=int, default=18)
     rd.set_defaults(func=_cmd_render)
 
+    ga = sub.add_parser("gen-assets", help="generate layer art + character reference sheets")
+    ga.add_argument("storyboard")
+    ga.add_argument("--assets-dir", default="out/assets")
+    ga.add_argument("--backend", default="stub", help="image backend (default: stub)")
+    ga.add_argument("--mode", default="separate", choices=["separate", "segment"])
+    ga.add_argument("--segmentation", default="stub", help="segmentation backend for --mode segment")
+    ga.add_argument("--overwrite", action="store_true", help="regenerate assets that already exist")
+    ga.set_defaults(func=_cmd_gen_assets)
+
     for name, phase in (
-        ("gen-assets", "Phase 4 (image/layer generation)"),
         ("build", "Phase 6 (full pipeline + review loop)"),
     ):
         sp = sub.add_parser(name, help=f"[{phase}]")
