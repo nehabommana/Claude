@@ -10,8 +10,11 @@ from __future__ import annotations
 import argparse
 import sys
 
+import json
+import os
+
 from .animate import compile_storyboard, save_render_spec
-from .models import StoryboardError
+from .models import RenderSpec, StoryboardError
 from .storyboard import load_storyboard_warnings
 
 
@@ -75,6 +78,76 @@ def _cmd_plan(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_placeholders(args: argparse.Namespace) -> int:
+    from .assets import generate_placeholder_assets
+
+    try:
+        sb, _ = load_storyboard_warnings(args.storyboard)
+    except (StoryboardError, OSError) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+    try:
+        paths = generate_placeholder_assets(sb, assets_dir=args.assets_dir)
+    except ImportError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+    print(f"wrote {len(paths)} placeholder layer(s) under {args.assets_dir}/")
+    return 0
+
+
+def _load_spec_or_storyboard(path: str, assets_dir: str):
+    """Return a RenderSpec from either a storyboard file or a RenderSpec JSON.
+
+    Returns (spec, storyboard_or_None). The storyboard is returned too so the
+    caller can optionally generate placeholder assets for it.
+    """
+    ext = os.path.splitext(path)[1].lower()
+    if ext == ".json":
+        with open(path, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+        # A RenderSpec has flat timeline keys; a storyboard has project/scenes.
+        if "layers" in data and "scenes" not in data:
+            return RenderSpec.from_dict(data), None
+    sb, warnings = load_storyboard_warnings(path)
+    for w in warnings:
+        print(f"warning: {w}", file=sys.stderr)
+    return compile_storyboard(sb, assets_dir=assets_dir), sb
+
+
+def _cmd_render(args: argparse.Namespace) -> int:
+    from .render import get_renderer
+
+    try:
+        spec, sb = _load_spec_or_storyboard(args.storyboard, args.assets_dir)
+    except (StoryboardError, OSError, ValueError) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+
+    if args.placeholders:
+        if sb is None:
+            print("ERROR: --placeholders needs a storyboard input, not a RenderSpec",
+                  file=sys.stderr)
+            return 1
+        from .assets import generate_placeholder_assets
+        try:
+            paths = generate_placeholder_assets(sb, assets_dir=args.assets_dir)
+            print(f"generated {len(paths)} placeholder layer(s)")
+        except ImportError as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 1
+
+    title = sb.project.title if sb is not None else "render"
+    out = args.out or f"out/{title.replace(' ', '_').lower()}.mp4"
+    try:
+        renderer = get_renderer(args.renderer, codec=args.codec, crf=args.crf)
+        written = renderer.render(spec, out)
+    except ImportError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+    print(f"rendered -> {written}")
+    return 0
+
+
 def _not_yet(phase: str):
     def _run(args: argparse.Namespace) -> int:
         print(f"'{args.command}' lands in {phase}. Not implemented yet.", file=sys.stderr)
@@ -102,9 +175,24 @@ def build_parser() -> argparse.ArgumentParser:
                     help="where generated layer assets will live (default: out/assets)")
     pl.set_defaults(func=_cmd_plan)
 
+    ph = sub.add_parser("placeholders", help="generate placeholder layer art for a preview")
+    ph.add_argument("storyboard")
+    ph.add_argument("--assets-dir", default="out/assets")
+    ph.set_defaults(func=_cmd_placeholders)
+
+    rd = sub.add_parser("render", help="render a storyboard or RenderSpec to mp4")
+    rd.add_argument("storyboard", help="a storyboard (.json/.yaml) or a RenderSpec (.json)")
+    rd.add_argument("-o", "--out", help="output mp4 (default: out/<title>.mp4)")
+    rd.add_argument("--assets-dir", default="out/assets")
+    rd.add_argument("--placeholders", action="store_true",
+                    help="generate placeholder art first (storyboard input only)")
+    rd.add_argument("--renderer", default="moviepy")
+    rd.add_argument("--codec", default="libx264")
+    rd.add_argument("--crf", type=int, default=18)
+    rd.set_defaults(func=_cmd_render)
+
     for name, phase in (
         ("gen-assets", "Phase 4 (image/layer generation)"),
-        ("render", "Phase 3 (renderer)"),
         ("build", "Phase 6 (full pipeline + review loop)"),
     ):
         sp = sub.add_parser(name, help=f"[{phase}]")
