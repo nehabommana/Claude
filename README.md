@@ -24,7 +24,7 @@ transparent PNG layers  (bg / mid / characters / props)
    │  keyframer: camera + depth   (Phase 2 ✅)
    ▼
 RenderSpec.json  (resolved timeline, keyframes, transitions, text, audio)
-   │  render                      (Phase 3)   [Renderer: MoviePy/FFmpeg → Remotion]
+   │  render                      (Phase 3 ✅) [Renderer: MoviePy/FFmpeg → Remotion]
    │  voiceover                   (Phase 5)   [TTSBackend]
    ▼
 video.mp4  (720×1280, 30fps, live-action intro + illustrated body)
@@ -72,8 +72,23 @@ sketchreel info examples/street_food_story.json
 sketchreel plan examples/street_food_story.json
 ```
 
-`gen-assets`, `render` and `build` are declared and will be filled in over
-Phases 3–6.
+`gen-assets` and `build` are declared and will be filled in over Phases 4–6.
+
+### Preview a video now (free, local)
+
+Before any real image generation exists, you can render a full motion preview
+of the example using placeholder art — labelled colored shapes per layer — to
+check that the parallax, pull-backs, bowl-lift timing, text and transitions
+feel right. This needs the render extras and FFmpeg on PATH:
+
+```bash
+pip install -e ".[render]"
+sketchreel render examples/street_food_story.json --placeholders -o out/preview.mp4
+```
+
+`render` accepts either a storyboard (it compiles the RenderSpec for you) or a
+RenderSpec JSON produced by `plan`. Drop `--placeholders` once Phase 4 writes
+real layer PNGs to `out/assets/<scene>/<layer>.png`.
 
 ### What `plan` produces
 
@@ -128,7 +143,7 @@ python -m sketchreel.cli info examples/street_food_story.json
 |------|-------|-------|
 | 1 | Storyboard + RenderSpec models, loader, validator, CLI, example | ✅ done |
 | 2 | Keyframer: camera + depth → layer keyframes, text/audio/transitions | ✅ done |
-| 3 | Renderer interface + MoviePy/FFmpeg renderer | next |
-| 4 | Image/layer generation (separate + SAM/inpaint) + character consistency | planned |
+| 3 | Renderer interface + MoviePy/FFmpeg renderer + placeholder preview | ✅ done |
+| 4 | Image/layer generation (separate + SAM/inpaint) + character consistency | next |
 | 5 | TTS, text overlays, live-action stitching | planned |
 | 6 | Vision review loop + orchestrating agent | planned |
