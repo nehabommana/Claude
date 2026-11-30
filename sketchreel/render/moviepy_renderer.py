@@ -71,6 +71,10 @@ class _api:
         # 2.x: transform(func); 1.x: fl(func)
         return cls._call(clip, ("transform", "fl"), func, **kw)
 
+    @classmethod
+    def subclip(cls, clip, start, end):
+        return cls._call(clip, ("subclipped", "subclip"), start, end)
+
 
 @register("moviepy")
 class MoviePyRenderer(Renderer):
@@ -124,7 +128,16 @@ class MoviePyRenderer(Renderer):
 
         if ext in VIDEO_EXTS:
             if exists:
-                return mpy.VideoFileClip(lc.asset)
+                clip = mpy.VideoFileClip(lc.asset)
+                # Trim an over-long live-action clip to its scene length so the
+                # illustrated body starts on time.
+                want = lc.duration()
+                if getattr(clip, "duration", None) and clip.duration > want + 1e-3:
+                    try:
+                        clip = _api.subclip(clip, 0, want)
+                    except Exception:
+                        pass
+                return clip
             return self._placeholder_color(spec, mpy, (40, 40, 48), lc.duration())
 
         if exists:
