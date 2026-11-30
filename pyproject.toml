@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sketchreel"
+version = "0.1.0"
+description = "Storyboard-driven agent that builds layered illustrated vertical videos."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+
+# The core (models, loading, validation, keyframer) is standard-library only.
+# Heavy capabilities are opt-in extras so you install only the backends you use.
+dependencies = []
+
+[project.optional-dependencies]
+# File formats
+yaml = ["pyyaml>=6.0"]
+
+# Rendering (Phase 3) — local MoviePy/FFmpeg renderer
+render = ["moviepy>=1.0.3", "Pillow>=10.0", "numpy>=1.24"]
+
+# Image / layer generation + segmentation (Phase 4)
+# Install the subset matching the backend you choose; these are heavy and
+# usually want a GPU, so they are intentionally NOT default dependencies.
+image = ["Pillow>=10.0", "numpy>=1.24", "requests>=2.31"]
+segment = ["opencv-python>=4.8", "numpy>=1.24"]
+
+# Dev tooling
+dev = ["pytest>=7", "ruff>=0.4", "mypy>=1.8"]
+
+[project.scripts]
+sketchreel = "sketchreel.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["sketchreel*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

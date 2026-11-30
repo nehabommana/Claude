@@ -1,0 +1,109 @@
+{
+  "project": {
+    "title": "Street Food Journey",
+    "width": 720,
+    "height": 1280,
+    "fps": 30
+  },
+  "characters": [
+    {
+      "id": "mila",
+      "name": "Mila",
+      "description": "Young woman, short dark bob, mustard-yellow jacket, round glasses. Flat vector style, soft gradient shading.",
+      "reference_prompt": "character reference sheet, young woman with short dark bob and round glasses, mustard-yellow jacket, flat vector illustration, soft gradients, neutral pose, front and three-quarter views, transparent background"
+    },
+    {
+      "id": "ravi",
+      "name": "Ravi",
+      "description": "Young man, curly hair, teal shirt, canvas satchel. Flat vector style, soft gradient shading.",
+      "reference_prompt": "character reference sheet, young man with curly hair and teal shirt, canvas satchel, flat vector illustration, soft gradients, neutral pose, front and three-quarter views, transparent background"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "intro_live",
+      "type": "live_action",
+      "duration": 8,
+      "description": "Live-action opener: handheld shot walking into a night market.",
+      "clip": "assets/live/market_walk_in.mp4",
+      "captions": [
+        { "text": "Somewhere in the old town", "start": 0.5, "end": 3.5 },
+        { "text": "the street only wakes up after dark", "start": 3.8, "end": 7.5 }
+      ],
+      "transition_out": { "type": "wipe", "direction": "left", "duration": 0.4 }
+    },
+    {
+      "id": "mountains_reveal",
+      "type": "illustrated",
+      "duration": 12,
+      "description": "Layered mountains rise behind the valley town as the camera drifts.",
+      "camera": { "move": "parallax_drift", "intensity": 0.14, "ease": "ease_in_out" },
+      "layers": [
+        { "id": "sky", "role": "background", "depth": 0.0, "prompt": "flat sky-blue gradient sky, few soft painterly clouds, vector style" },
+        { "id": "far_mountains", "role": "background", "depth": 0.15, "enter": "slide_up", "prompt": "layer of distant blue mountains, flat vector shapes, soft gradient, transparent background" },
+        { "id": "mid_mountains", "role": "midground", "depth": 0.4, "enter": "slide_up", "prompt": "layer of nearer mountains with warm earthy tone, flat vector shapes, transparent background" },
+        { "id": "valley_town", "role": "foreground", "depth": 0.75, "enter": "slide_up", "prompt": "small valley town rooftops in warm earthy tones, flat vector, transparent background" }
+      ],
+      "texts": [
+        { "text": "The Valley Road", "style": "serif", "position": "top", "start": 1.5, "end": 6.0, "enter": "fade" }
+      ],
+      "transition_out": { "type": "cut" }
+    },
+    {
+      "id": "stall_pullback",
+      "type": "illustrated",
+      "duration": 14,
+      "description": "Camera pulls back from a glowing food stall to reveal the busy street.",
+      "camera": { "move": "pull_back", "intensity": 0.22, "ease": "ease_out" },
+      "characters": ["mila", "ravi"],
+      "layers": [
+        { "id": "street_bg", "role": "background", "depth": 0.1, "prompt": "warm earthy street at dusk, flat vector, soft gradients, transparent background" },
+        { "id": "stall", "role": "midground", "depth": 0.5, "prompt": "glowing food stall with awning and lanterns, warm tones, flat vector, transparent background" },
+        { "id": "steam", "role": "prop", "depth": 0.55, "prompt": "soft rising steam wisps, semi-transparent, vector style", "anim": { "type": "steam", "amount": 0.05, "period": 3.0 } },
+        { "id": "crowd", "role": "foreground", "depth": 0.85, "enter": "fade", "prompt": "silhouetted crowd of market-goers, warm earthy tones, flat vector, transparent background" }
+      ],
+      "texts": [
+        { "text": "best noodles on the block", "style": "script", "position": "bottom", "start": 4.0, "end": 9.0, "enter": "fade" }
+      ],
+      "transition_out": { "type": "wipe", "direction": "up", "duration": 0.35 }
+    },
+    {
+      "id": "characters_eat",
+      "type": "illustrated",
+      "duration": 16,
+      "description": "The two characters sit in front of the stall and lift their bowls; scene otherwise holds still.",
+      "camera": { "move": "hold" },
+      "characters": ["mila", "ravi"],
+      "layers": [
+        { "id": "eat_bg", "role": "background", "depth": 0.1, "prompt": "warm stall interior backdrop, flat vector, soft gradient, transparent background" },
+        { "id": "table", "role": "midground", "depth": 0.4, "prompt": "small wooden table with bowls and condiments, flat vector, transparent background" },
+        { "id": "mila", "role": "character", "character_id": "mila", "depth": 0.7, "enter": "fade", "anim": { "type": "lift_bowl", "amount": 0.06, "period": 2.5 } },
+        { "id": "ravi", "role": "character", "character_id": "ravi", "depth": 0.7, "enter": "fade", "anim": { "type": "lift_bowl", "amount": 0.06, "period": 2.8 } }
+      ],
+      "texts": [
+        { "text": "worth the walk", "style": "script", "position": "bottom", "start": 6.0, "end": 12.0, "enter": "fade" }
+      ],
+      "audio": {
+        "voiceover": "We never did find the place by name. We found it by the smell, and the steam, and the line of people who already knew.",
+        "voice": "narrator_warm"
+      },
+      "transition_out": { "type": "fade", "duration": 0.5 }
+    },
+    {
+      "id": "outro_card",
+      "type": "illustrated",
+      "duration": 26,
+      "description": "Wide calm valley at night as an end card; slow parallax drift.",
+      "camera": { "move": "parallax_drift", "intensity": 0.08, "ease": "ease_in_out" },
+      "layers": [
+        { "id": "night_sky", "role": "background", "depth": 0.0, "prompt": "deep blue night sky with soft stars, flat vector, soft gradient" },
+        { "id": "night_hills", "role": "midground", "depth": 0.35, "prompt": "rolling dark hills, flat vector shapes, transparent background" },
+        { "id": "lantern_town", "role": "foreground", "depth": 0.7, "prompt": "distant town lit by warm lanterns, flat vector, transparent background" }
+      ],
+      "texts": [
+        { "text": "The Valley Road", "style": "serif", "position": "center", "start": 1.0, "end": 8.0, "enter": "fade" },
+        { "text": "part one", "style": "script", "position": "center", "start": 8.5, "end": 14.0, "enter": "fade" }
+      ]
+    }
+  ]
+}
