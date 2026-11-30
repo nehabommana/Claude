@@ -213,11 +213,57 @@ def _cmd_gen_assets(args: argparse.Namespace) -> int:
     return 0
 
 
-def _not_yet(phase: str):
-    def _run(args: argparse.Namespace) -> int:
-        print(f"'{args.command}' lands in {phase}. Not implemented yet.", file=sys.stderr)
-        return 3
-    return _run
+def _cmd_build(args: argparse.Namespace) -> int:
+    from .agent import build
+
+    try:
+        sb, warnings = load_storyboard_warnings(args.storyboard)
+    except (StoryboardError, OSError) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+    for w in warnings:
+        print(f"warning: {w}", file=sys.stderr)
+
+    try:
+        result = build(
+            sb,
+            assets_dir=args.assets_dir,
+            out_dir=args.out_dir,
+            image_backend=args.backend,
+            tts_backend=args.tts,
+            vision_backend=args.vision,
+            mode=args.mode,
+            scene_threshold=args.scene_threshold,
+            character_threshold=args.character_threshold,
+            max_retries=args.max_retries,
+            review=not args.no_review,
+            render=not args.no_render,
+            renderer=args.renderer,
+            overwrite=args.overwrite,
+            out_path=args.out,
+        )
+    except ValueError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+
+    print(f"build '{sb.project.title}':")
+    print(f"  assets     : {result.assets}")
+    print(f"  voiceovers : {result.voiceovers}")
+    if result.review is not None:
+        r = result.review
+        status = "PASS" if r.passed else "INCOMPLETE"
+        print(f"  review     : {status}  ({len(r.scenes)} scenes, "
+              f"{r.regenerated} regenerated)")
+        for s in r.scenes:
+            mark = "ok " if s.passed else "!! "
+            chars = " ".join(f"{k}={v:.2f}" for k, v in s.character_scores.items())
+            print(f"    {mark}{s.scene_id:<18} scene={s.scene_score:.2f} "
+                  f"attempts={s.attempts} {chars}")
+    print(f"  renderspec : {result.spec_path}")
+    print(f"  video      : {result.video_path or '(not rendered)'}")
+    for note in result.notes:
+        print(f"  note: {note}", file=sys.stderr)
+    return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -272,12 +318,23 @@ def build_parser() -> argparse.ArgumentParser:
     ts.add_argument("--overwrite", action="store_true")
     ts.set_defaults(func=_cmd_tts)
 
-    for name, phase in (
-        ("build", "Phase 6 (full pipeline + review loop)"),
-    ):
-        sp = sub.add_parser(name, help=f"[{phase}]")
-        sp.add_argument("storyboard")
-        sp.set_defaults(func=_not_yet(phase))
+    bd = sub.add_parser("build", help="run the full pipeline: assets -> tts -> review -> render")
+    bd.add_argument("storyboard")
+    bd.add_argument("-o", "--out", help="output mp4 (default: out/<title>.mp4)")
+    bd.add_argument("--assets-dir", default="out/assets")
+    bd.add_argument("--out-dir", default="out")
+    bd.add_argument("--backend", default="stub", help="image backend")
+    bd.add_argument("--tts", default="stub", help="TTS backend")
+    bd.add_argument("--vision", default="stub", help="vision review backend")
+    bd.add_argument("--mode", default="separate", choices=["separate", "segment"])
+    bd.add_argument("--scene-threshold", type=float, default=0.75)
+    bd.add_argument("--character-threshold", type=float, default=0.75)
+    bd.add_argument("--max-retries", type=int, default=2)
+    bd.add_argument("--no-review", action="store_true", help="skip the vision review loop")
+    bd.add_argument("--no-render", action="store_true", help="stop before rendering the mp4")
+    bd.add_argument("--renderer", default="moviepy")
+    bd.add_argument("--overwrite", action="store_true")
+    bd.set_defaults(func=_cmd_build)
 
     return p
 
