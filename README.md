@@ -1,1 +1,114 @@
-# Claude
+# sketchreel
+
+A storyboard-driven agent that builds **layered illustrated vertical videos**.
+You write a storyboard (JSON); the agent generates per-scene art as separate
+transparent layers, animates them with parallax and small prop moves, adds
+text and voiceover, stitches in a live-action opener, and self-checks the
+result with a vision model.
+
+This is **not** stroke-by-stroke sketching. The look is flat vector-style
+shapes with soft gradients and light painterly texture, animated as 2D
+cut-outs (background / midground / characters / props) with keyframed
+transforms — parallax, pull-backs, slide-ins and small prop animation.
+
+## Pipeline
+
+```
+storyboard.json
+   │  parse + validate            (Phase 1 ✅)
+   ▼
+scene plan
+   │  image/layer generation      (Phase 4)   [ImageBackend]  ← character reference sheets
+   ▼
+transparent PNG layers  (bg / mid / characters / props)
+   │  keyframer: camera + depth   (Phase 2)
+   ▼
+RenderSpec.json  (resolved timeline, keyframes, transitions, text, audio)
+   │  render                      (Phase 3)   [Renderer: MoviePy/FFmpeg → Remotion]
+   │  voiceover                   (Phase 5)   [TTSBackend]
+   ▼
+video.mp4  (720×1280, 30fps, live-action intro + illustrated body)
+   │  review loop                 (Phase 6)   [VisionBackend] — checks layers & character match
+   └──► regenerate failing scenes
+```
+
+Each stage communicates through a typed contract (`Storyboard` → `RenderSpec` →
+`.mp4`), so backends and even the renderer are swappable without touching
+pipeline logic.
+
+## Design choices
+
+- **Core is standard-library only.** Models, loading, validation and (soon) the
+  keyframer need no third-party packages, so they run and test anywhere. Heavy
+  capabilities (diffusion, SAM, MoviePy, TTS, vision review) live behind
+  interfaces and are installed as opt-in extras.
+- **Renderer-agnostic `RenderSpec`.** Rendering starts with MoviePy/FFmpeg; the
+  spec is JSON designed so a Remotion renderer can consume the same file later.
+- **Pluggable backends.** Image generation, segmentation, TTS and review are
+  chosen in `config.yaml`, not hardcoded.
+
+## Install
+
+```bash
+pip install -e .                 # core only (no heavy deps)
+pip install -e ".[render]"       # + MoviePy/FFmpeg renderer (Phase 3)
+pip install -e ".[image]"        # + image-generation backend deps (Phase 4)
+pip install -e ".[yaml,dev]"     # + YAML storyboards and dev tooling
+```
+
+FFmpeg must be on your PATH for rendering.
+
+## Usage (available today)
+
+```bash
+# Validate a storyboard (structure + cross-references). --strict fails on warnings.
+sketchreel validate examples/street_food_story.json --strict
+
+# Print a timeline summary.
+sketchreel info examples/street_food_story.json
+```
+
+`plan`, `gen-assets`, `render` and `build` are declared and will be filled in
+over Phases 2–6.
+
+## The storyboard format
+
+See [`examples/street_food_story.json`](examples/street_food_story.json) for a
+complete 76-second example (live-action intro + four illustrated scenes with
+two consistent characters). In short:
+
+- **project** — title, `width`, `height`, `fps`.
+- **characters** — `id`, `description`, and either a `reference_sheet` image or
+  a `reference_prompt`. The reference is used as conditioning in every scene so
+  a character stays consistent.
+- **scenes** — ordered, each with a `duration` and a `type`:
+  - `live_action`: a `clip` path plus timed `captions`.
+  - `illustrated`: `layers` (each with a `role`, a `prompt` or `asset`, and a
+    `depth` from 0=far to 1=near that drives parallax), a `camera` move
+    (`hold`, `pull_back`, `parallax_drift`, …), optional per-layer `anim` for
+    small prop/character motion (e.g. `lift_bowl`), `texts` overlays
+    (serif/script/sans), `transition_in`/`transition_out` (cut/wipe/fade), and
+    `audio` (TTS `voiceover` or a file).
+
+## Running from this sandbox
+
+The development sandbox has no internet and no GPU, so the actual
+generation/rendering runs on **your** machine where you provide API keys and/or
+a GPU. The Phase 1 core (models, validation, tests) runs here with stock
+Python — no install needed:
+
+```bash
+python -m unittest discover -s tests
+python -m sketchreel.cli info examples/street_food_story.json
+```
+
+## Status
+
+| Phase | Scope | State |
+|------|-------|-------|
+| 1 | Storyboard + RenderSpec models, loader, validator, CLI, example | ✅ done |
+| 2 | Keyframer: camera + depth → layer keyframes | next |
+| 3 | Renderer interface + MoviePy/FFmpeg renderer | planned |
+| 4 | Image/layer generation (separate + SAM/inpaint) + character consistency | planned |
+| 5 | TTS, text overlays, live-action stitching | planned |
+| 6 | Vision review loop + orchestrating agent | planned |

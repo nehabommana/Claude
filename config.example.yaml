@@ -1,0 +1,38 @@
+# sketchreel configuration (copy to config.yaml and fill in).
+# Backends are pluggable: each section names a provider and the settings for it.
+# Secrets should come from environment variables, never be committed here.
+
+project:
+  out_dir: out            # where assets, render specs and the final mp4 go
+
+# ---- Image / layer generation (Phase 4) --------------------------------------
+# mode:
+#   separate = generate each layer independently from its prompt
+#   segment  = generate a full scene, split with SAM, inpaint the background
+image:
+  provider: stub          # stub | sdxl_local | openai | stability   (stub ships first)
+  mode: separate          # separate | segment
+  # api_key_env: OPENAI_API_KEY
+  character_conditioning: ip_adapter   # how reference sheets condition scenes
+
+# ---- Segmentation + inpainting (Phase 4, only for image.mode=segment) --------
+segment:
+  provider: sam           # sam
+  inpaint: lama           # lama | sd_inpaint
+
+# ---- Rendering (Phase 3) -----------------------------------------------------
+render:
+  provider: moviepy       # moviepy | remotion   (both consume the same RenderSpec)
+  codec: libx264
+  crf: 18
+
+# ---- Text-to-speech (Phase 5) ------------------------------------------------
+tts:
+  provider: none          # none | elevenlabs | openai | coqui
+  # api_key_env: ELEVENLABS_API_KEY
+
+# ---- Vision review loop (Phase 6) --------------------------------------------
+review:
+  provider: none          # none | openai | claude
+  max_retries: 2          # regenerate a failing scene up to N times
+  character_match_threshold: 0.75
