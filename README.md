@@ -21,7 +21,7 @@ scene plan
    │  image/layer generation      (Phase 4)   [ImageBackend]  ← character reference sheets
    ▼
 transparent PNG layers  (bg / mid / characters / props)
-   │  keyframer: camera + depth   (Phase 2)
+   │  keyframer: camera + depth   (Phase 2 ✅)
    ▼
 RenderSpec.json  (resolved timeline, keyframes, transitions, text, audio)
    │  render                      (Phase 3)   [Renderer: MoviePy/FFmpeg → Remotion]
@@ -66,10 +66,30 @@ sketchreel validate examples/street_food_story.json --strict
 
 # Print a timeline summary.
 sketchreel info examples/street_food_story.json
+
+# Compile the storyboard into a renderer-agnostic RenderSpec (keyframes, text,
+# audio cues, transitions). Writes out/<title>.renderspec.json.
+sketchreel plan examples/street_food_story.json
 ```
 
-`plan`, `gen-assets`, `render` and `build` are declared and will be filled in
-over Phases 2–6.
+`gen-assets`, `render` and `build` are declared and will be filled in over
+Phases 3–6.
+
+### What `plan` produces
+
+The keyframer turns each scene's declarative intent into a concrete timeline:
+
+- **Parallax from depth** — a layer's `depth` (0=far, 1=near) scales how much a
+  camera move translates or zooms it, so `pull_back`, `parallax_drift` and
+  `pan` read as real layered depth.
+- **Composed motion** — each layer's transform is the sum of the camera base
+  move, a one-shot entrance (fade / slide), and ongoing prop motion
+  (`lift_bowl`, `steam`, `bob`, `sway`), sampled into keyframes with easing
+  baked in. Static holds collapse to two keyframes; cyclic motion samples
+  densely for smoothness.
+- **Resolved timeline** — text overlays and captions get absolute start/end
+  times and screen positions, voiceover gets a planned audio path for Phase 5,
+  and non-cut transitions are emitted on scene boundaries.
 
 ## The storyboard format
 
@@ -107,8 +127,8 @@ python -m sketchreel.cli info examples/street_food_story.json
 | Phase | Scope | State |
 |------|-------|-------|
 | 1 | Storyboard + RenderSpec models, loader, validator, CLI, example | ✅ done |
-| 2 | Keyframer: camera + depth → layer keyframes | next |
-| 3 | Renderer interface + MoviePy/FFmpeg renderer | planned |
+| 2 | Keyframer: camera + depth → layer keyframes, text/audio/transitions | ✅ done |
+| 3 | Renderer interface + MoviePy/FFmpeg renderer | next |
 | 4 | Image/layer generation (separate + SAM/inpaint) + character consistency | planned |
 | 5 | TTS, text overlays, live-action stitching | planned |
 | 6 | Vision review loop + orchestrating agent | planned |
