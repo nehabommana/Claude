@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import sys
 
+from .animate import compile_storyboard, save_render_spec
 from .models import StoryboardError
 from .storyboard import load_storyboard_warnings
 
@@ -52,6 +53,28 @@ def _cmd_info(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_plan(args: argparse.Namespace) -> int:
+    try:
+        sb, warnings = load_storyboard_warnings(args.storyboard)
+    except (StoryboardError, OSError) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+    for w in warnings:
+        print(f"warning: {w}", file=sys.stderr)
+
+    spec = compile_storyboard(sb, assets_dir=args.assets_dir)
+    out = args.out or f"out/{sb.project.title.replace(' ', '_').lower()}.renderspec.json"
+    save_render_spec(spec, out)
+
+    kf = sum(len(c.keyframes) for c in spec.layers)
+    print(f"planned '{sb.project.title}' -> {out}")
+    print(f"  duration : {spec.duration:g}s @ {spec.fps}fps ({spec.width}x{spec.height})")
+    print(f"  layers   : {len(spec.layers)} clips, {kf} keyframes")
+    print(f"  texts    : {len(spec.texts)}   audio: {len(spec.audio)}   "
+          f"transitions: {len(spec.transitions)}")
+    return 0
+
+
 def _not_yet(phase: str):
     def _run(args: argparse.Namespace) -> int:
         print(f"'{args.command}' lands in {phase}. Not implemented yet.", file=sys.stderr)
@@ -72,8 +95,14 @@ def build_parser() -> argparse.ArgumentParser:
     i.add_argument("storyboard")
     i.set_defaults(func=_cmd_info)
 
+    pl = sub.add_parser("plan", help="compile a storyboard into a RenderSpec JSON")
+    pl.add_argument("storyboard")
+    pl.add_argument("-o", "--out", help="output RenderSpec path (default: out/<title>.renderspec.json)")
+    pl.add_argument("--assets-dir", default="out/assets",
+                    help="where generated layer assets will live (default: out/assets)")
+    pl.set_defaults(func=_cmd_plan)
+
     for name, phase in (
-        ("plan", "Phase 2 (keyframer)"),
         ("gen-assets", "Phase 4 (image/layer generation)"),
         ("render", "Phase 3 (renderer)"),
         ("build", "Phase 6 (full pipeline + review loop)"),
