@@ -25,7 +25,7 @@ transparent PNG layers  (bg / mid / characters / props)
    ▼
 RenderSpec.json  (resolved timeline, keyframes, transitions, text, audio)
    │  render                      (Phase 3 ✅) [Renderer: MoviePy/FFmpeg → Remotion]
-   │  voiceover                   (Phase 5)   [TTSBackend]
+   │  voiceover                   (Phase 5 ✅) [TTSBackend]
    ▼
 video.mp4  (720×1280, 30fps, live-action intro + illustrated body)
    │  review loop                 (Phase 6)   [VisionBackend] — checks layers & character match
@@ -92,6 +92,25 @@ it with a segmentation backend (`--segmentation`), falling back to per-layer
 generation when the segmenter isn't a real one. Character layers are always
 conditioned on their reference sheet so the character stays consistent across
 scenes. Existing assets are skipped unless you pass `--overwrite`.
+
+### Synthesize voiceover
+
+```bash
+# Default 'stub' backend writes a silent WAV fit to each scene (free, offline),
+# so timing is preview-able before a real voice is wired in.
+sketchreel tts examples/street_food_story.json
+```
+
+Voiceovers are written to `out/assets/<scene>/voiceover.wav` — the path the
+RenderSpec already references — so `render` muxes them automatically. Swap
+`--backend` for a real provider when you want narration. The full offline chain
+is `gen-assets` → `tts` → `render`.
+
+### Live-action intro
+
+A `live_action` scene's `clip` is composited full-frame ahead of the
+illustrated body, trimmed to the scene's duration, with its `captions` rendered
+as timed sans overlays. Drop your opener at the `clip` path in the storyboard.
 
 ### Preview a video now (free, local)
 
@@ -164,5 +183,5 @@ python -m sketchreel.cli info examples/street_food_story.json
 | 2 | Keyframer: camera + depth → layer keyframes, text/audio/transitions | ✅ done |
 | 3 | Renderer interface + MoviePy/FFmpeg renderer + placeholder preview | ✅ done |
 | 4 | Image/layer generation (interface + stub + separate/segment modes) + character consistency | ✅ done |
-| 5 | TTS, text overlays, live-action stitching | next |
-| 6 | Vision review loop + orchestrating agent | planned |
+| 5 | TTS (interface + silent stub) + voiceover pipeline + live-action trim | ✅ done |
+| 6 | Vision review loop + orchestrating agent | next |

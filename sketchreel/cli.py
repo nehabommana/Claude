@@ -148,6 +148,34 @@ def _cmd_render(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_tts(args: argparse.Namespace) -> int:
+    from .audio import generate_voiceovers, get_tts
+
+    try:
+        sb, _ = load_storyboard_warnings(args.storyboard)
+    except (StoryboardError, OSError) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+    try:
+        backend = get_tts(args.backend)
+    except ValueError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+    try:
+        manifest = generate_voiceovers(sb, backend, assets_dir=args.assets_dir,
+                                       overwrite=args.overwrite)
+    except ImportError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+
+    print(f"TTS backend '{backend.name}' -> {len(manifest.tracks)} voiceover(s)")
+    if manifest.skipped:
+        print(f"  skipped (exist): {len(manifest.skipped)}  (use --overwrite)")
+    for note in manifest.notes:
+        print(f"  note: {note}", file=sys.stderr)
+    return 0
+
+
 def _cmd_gen_assets(args: argparse.Namespace) -> int:
     from .generate import generate_assets, get_backend, get_segmentation
 
@@ -236,6 +264,13 @@ def build_parser() -> argparse.ArgumentParser:
     ga.add_argument("--segmentation", default="stub", help="segmentation backend for --mode segment")
     ga.add_argument("--overwrite", action="store_true", help="regenerate assets that already exist")
     ga.set_defaults(func=_cmd_gen_assets)
+
+    ts = sub.add_parser("tts", help="synthesize scene voiceovers")
+    ts.add_argument("storyboard")
+    ts.add_argument("--assets-dir", default="out/assets")
+    ts.add_argument("--backend", default="stub", help="TTS backend (default: stub/silent)")
+    ts.add_argument("--overwrite", action="store_true")
+    ts.set_defaults(func=_cmd_tts)
 
     for name, phase in (
         ("build", "Phase 6 (full pipeline + review loop)"),
