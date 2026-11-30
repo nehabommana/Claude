@@ -57,13 +57,33 @@ def generate_assets(
     mode: str = "separate",
     segmentation: Optional[SegmentationBackend] = None,
     overwrite: bool = False,
+    only_scene: Optional[str] = None,
+    seed_salt: int = 0,
+    skip_characters: bool = False,
 ) -> GenManifest:
+    """Generate assets for a storyboard.
+
+    ``only_scene`` restricts work to one scene, ``seed_salt`` perturbs seeds to
+    get a different result on regeneration, and ``skip_characters`` reuses
+    existing reference sheets instead of regenerating them. The review loop uses
+    all three to re-roll just the scenes that failed.
+    """
     manifest = GenManifest()
     W, H = sb.project.width, sb.project.height
 
     # 1) Character reference sheets (generated once, reused everywhere).
     char_dir = os.path.join(assets_dir, "_characters")
     for ch in sb.characters:
+        existing = None
+        if ch.reference_sheet and os.path.exists(ch.reference_sheet):
+            existing = ch.reference_sheet
+        elif os.path.exists(os.path.join(char_dir, f"{ch.id}.png")):
+            existing = os.path.join(char_dir, f"{ch.id}.png")
+
+        if skip_characters:
+            if existing:
+                manifest.character_sheets[ch.id] = existing
+            continue
         if ch.reference_sheet and os.path.exists(ch.reference_sheet):
             manifest.character_sheets[ch.id] = ch.reference_sheet
             continue
@@ -90,9 +110,12 @@ def generate_assets(
     for scene in sb.scenes:
         if scene.type != SceneType.ILLUSTRATED:
             continue
+        if only_scene is not None and scene.id != only_scene:
+            continue
 
         if use_segment and seg.real:
-            produced = _generate_by_segmentation(scene, backend, seg, assets_dir, W, H, overwrite)
+            produced = _generate_by_segmentation(scene, backend, seg, assets_dir, W, H, overwrite,
+                                                 seed_salt)
             manifest.layers.update(produced)
             continue
 
@@ -123,21 +146,21 @@ def generate_assets(
                 height=H,
                 role=layer.role.value,
                 character_ref=char_ref,
-                seed=_seed_for(scene.id, layer.id),
+                seed=_seed_for(scene.id, layer.id, str(seed_salt)),
             ))
             manifest.layers[key] = out
 
     return manifest
 
 
-def _generate_by_segmentation(scene, backend, seg, assets_dir, W, H, overwrite) -> dict[str, str]:
+def _generate_by_segmentation(scene, backend, seg, assets_dir, W, H, overwrite, seed_salt=0) -> dict[str, str]:
     scene_dir = os.path.join(assets_dir, scene.id)
     os.makedirs(scene_dir, exist_ok=True)
     scene_img = os.path.join(scene_dir, "_scene.png")
     if overwrite or not os.path.exists(scene_img):
         backend.generate_scene(GenRequest(
             prompt=scene.description or scene.id, out_path=scene_img, width=W, height=H,
-            seed=_seed_for(scene.id, "scene"),
+            seed=_seed_for(scene.id, "scene", str(seed_salt)),
         ))
     specs = [{"id": ly.id, "role": ly.role.value, "prompt": ly.prompt or ""} for ly in scene.layers]
     produced = seg.split(scene_img, specs, scene_dir)

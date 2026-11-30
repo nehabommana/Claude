@@ -28,7 +28,7 @@ RenderSpec.json  (resolved timeline, keyframes, transitions, text, audio)
    │  voiceover                   (Phase 5 ✅) [TTSBackend]
    ▼
 video.mp4  (720×1280, 30fps, live-action intro + illustrated body)
-   │  review loop                 (Phase 6)   [VisionBackend] — checks layers & character match
+   │  review loop                 (Phase 6 ✅) [VisionBackend] — checks layers & character match
    └──► regenerate failing scenes
 ```
 
@@ -112,6 +112,31 @@ A `live_action` scene's `clip` is composited full-frame ahead of the
 illustrated body, trimmed to the scene's duration, with its `captions` rendered
 as timed sans overlays. Drop your opener at the `clip` path in the storyboard.
 
+### Build everything (the agent)
+
+One command runs the whole pipeline — reference sheets, layers, voiceover, the
+vision review loop (regenerating scenes that drift off-prompt or off-model),
+compiling the RenderSpec, and rendering:
+
+```bash
+sketchreel build examples/street_food_story.json -o out/video.mp4
+```
+
+With the default stub backends it runs fully offline (rendering aside) and
+self-checks every scene. Point the backends at real providers for actual
+output:
+
+```bash
+sketchreel build examples/street_food_story.json \
+    --backend sdxl --tts elevenlabs --vision openai \
+    --scene-threshold 0.8 --max-retries 3 -o out/video.mp4
+```
+
+Flags: `--no-review` skips the vision loop, `--no-render` stops before the mp4,
+`--mode segment` uses scene segmentation, `--overwrite` regenerates existing
+assets. The review loop regenerates a failing scene (fresh seed) up to
+`--max-retries` times.
+
 ### Preview a video now (free, local)
 
 Before any real image generation exists, you can render a full motion preview
@@ -184,4 +209,10 @@ python -m sketchreel.cli info examples/street_food_story.json
 | 3 | Renderer interface + MoviePy/FFmpeg renderer + placeholder preview | ✅ done |
 | 4 | Image/layer generation (interface + stub + separate/segment modes) + character consistency | ✅ done |
 | 5 | TTS (interface + silent stub) + voiceover pipeline + live-action trim | ✅ done |
-| 6 | Vision review loop + orchestrating agent | next |
+| 6 | Vision review loop (interface + stub) + `build` orchestrator | ✅ done |
+
+The framework is complete end to end with dependency-free stub backends. To
+produce real art/narration/review, add a provider module implementing the
+relevant interface (`ImageBackend`, `TTSBackend`, `VisionBackend`) and select it
+with the matching `--backend` / `--tts` / `--vision` flag — no pipeline changes
+needed.
