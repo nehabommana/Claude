@@ -47,6 +47,13 @@ pipeline logic.
 - **Pluggable backends.** Image generation, segmentation, TTS and review are
   chosen in `config.yaml`, not hardcoded.
 
+## New here / not a programmer?
+
+See **[GETTING_STARTED.md](GETTING_STARTED.md)** for a plain-English walkthrough,
+including a free online (Google Colab) way to make a preview video with nothing
+to install — the notebook is at
+[`notebooks/sketchreel_preview.ipynb`](notebooks/sketchreel_preview.ipynb).
+
 ## Install
 
 ```bash
