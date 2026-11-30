@@ -42,9 +42,18 @@ That's it. The preview uses simple colored shapes instead of finished artwork �
 that's expected at this stage. It's there to confirm the motion and timing look
 right before we add real art.
 
-> If the setup cell complains about "authentication" when downloading the
-> project, your repository is private. Tell me and I'll give you the one extra
-> step to connect it.
+> **If the setup cell fails with "could not read Username" or
+> "authentication"**, your repository is private. Either make it public
+> (GitHub → your repo → **Settings** → **Danger Zone** → **Change visibility →
+> Make public**; there are no passwords in the project), or paste a GitHub
+> token when the cell asks:
+> GitHub → **Settings** → **Developer settings** → **Personal access tokens →
+> Tokens (classic)** → **Generate new token** → tick **`repo`** → **Generate** →
+> copy it.
+>
+> **If a later step says `No module named 'sketchreel'` or `No such file:
+> out/preview.mp4`**, it only means Step 1 (or Step 2) didn't finish. Re-run
+> Step 1 until it prints *"Setup finished"*, then run the steps in order.
 
 ---
 
