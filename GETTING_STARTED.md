@@ -69,6 +69,36 @@ A bit more setup, but everything stays on your machine.
 
 ---
 
+## The hybrid way (recommended for a wedding-style video)
+
+For a video like the Sonali & Priyanshu save-the-date, the best results come
+from a **mix**: the AI draws the backgrounds and props (mountains, the food
+stall, the plate, the sky), and **you supply a small set of hand-drawn pictures
+of the two people** — one per pose. The tool layers your characters on top and
+animates everything. This keeps the couple looking exactly right, which is the
+one thing AI can't do reliably.
+
+There's a ready-made storyboard for this: `examples/save_the_date.json`.
+
+**How to find out which drawings you need.** Run this once (in Colab or on your
+computer):
+
+```bash
+sketchreel gen-assets examples/save_the_date.json
+```
+
+It prints a list like *"provided art missing at art/characters/priyanshu/driving.png"*
+for each pose, and drops a placeholder there. For the example, the pictures to
+provide are:
+
+- `art/characters/priyanshu/` : `driving`, `eating`, `faded`, `endcard`
+- `art/characters/sonali/` : `passenger`, `eating`, `looking`, `at_fridge`, `endcard`
+
+Each should be a **see-through (transparent) PNG** of just that person — no
+background. Save your real drawing over the placeholder at the same path, then
+build the video. The AI-drawn backgrounds/props land under `out/assets/` and are
+redrawn automatically; your character pictures are never touched.
+
 ## Making it *your* video
 
 To change the video, you edit the description file

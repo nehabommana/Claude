@@ -14,6 +14,7 @@ import colorsys
 import os
 
 from ..models import LayerRole, SceneType, Storyboard
+from ..paths import DEFAULT_POSES_DIR, resolve_layer_asset
 
 # Palette anchors matching the described look: flat sky-blue base, warm earthy
 # tones for street/foreground, distinct character fills.
@@ -34,7 +35,11 @@ def _tint(rgb: tuple[int, int, int], layer_id: str) -> tuple[int, int, int]:
     return int(r * 255), int(g * 255), int(b * 255)
 
 
-def generate_placeholder_assets(sb: Storyboard, assets_dir: str = "out/assets") -> list[str]:
+def generate_placeholder_assets(
+    sb: Storyboard,
+    assets_dir: str = "out/assets",
+    poses_dir: str = DEFAULT_POSES_DIR,
+) -> list[str]:
     try:
         from PIL import Image, ImageDraw
     except ImportError as exc:  # pragma: no cover - env dependent
@@ -48,10 +53,13 @@ def generate_placeholder_assets(sb: Storyboard, assets_dir: str = "out/assets") 
     for scene in sb.scenes:
         if scene.type != SceneType.ILLUSTRATED:
             continue
-        scene_dir = os.path.join(assets_dir, scene.id)
-        os.makedirs(scene_dir, exist_ok=True)
 
         for layer in scene.layers:
+            # Write to the same path the renderer will read (so character poses
+            # land under the poses dir, backgrounds under the assets dir).
+            path = resolve_layer_asset(layer, scene.id, assets_dir, poses_dir)
+            os.makedirs(os.path.dirname(os.path.abspath(path)) or ".", exist_ok=True)
+
             img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
             draw = ImageDraw.Draw(img)
             base = _ROLE_RGB.get(layer.role, (160, 160, 160))
@@ -73,7 +81,6 @@ def generate_placeholder_assets(sb: Storyboard, assets_dir: str = "out/assets") 
 
             _label(draw, W, H, f"{scene.id}\n{layer.id}\n[{layer.role.value}]")
 
-            path = os.path.join(scene_dir, f"{layer.id}.png")
             img.save(path)
             written.append(path)
 

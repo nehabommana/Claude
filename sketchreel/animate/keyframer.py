@@ -53,6 +53,7 @@ from ..models.renderspec import (
     TextClip,
     TransitionClip,
 )
+from ..paths import DEFAULT_POSES_DIR, resolve_layer_asset
 
 # Sampling rates (keyframes per second). Low for smooth eased camera curves,
 # higher for cyclic prop motion so sines don't look faceted.
@@ -73,7 +74,12 @@ _ROLE_BIAS = {
 # --------------------------------------------------------------------------- #
 # Public API
 # --------------------------------------------------------------------------- #
-def compile_storyboard(sb: Storyboard, *, assets_dir: str = "out/assets") -> RenderSpec:
+def compile_storyboard(
+    sb: Storyboard,
+    *,
+    assets_dir: str = "out/assets",
+    poses_dir: str = DEFAULT_POSES_DIR,
+) -> RenderSpec:
     """Compile a validated storyboard into a renderer-agnostic RenderSpec."""
     W, H, fps = sb.project.width, sb.project.height, sb.project.fps
     spec = RenderSpec(width=W, height=H, fps=fps, duration=sb.total_duration)
@@ -85,7 +91,7 @@ def compile_storyboard(sb: Storyboard, *, assets_dir: str = "out/assets") -> Ren
         if scene.type == SceneType.LIVE_ACTION:
             _compile_live_action(scene, t_start, t_end, spec)
         else:
-            _compile_illustrated(scene, t_start, t_end, W, H, assets_dir, spec)
+            _compile_illustrated(scene, t_start, t_end, W, H, assets_dir, poses_dir, spec)
 
         _compile_texts(scene, t_start, t_end, W, H, spec)
         _compile_audio(scene, t_start, t_end, assets_dir, spec)
@@ -146,13 +152,14 @@ def _compile_illustrated(
     W: int,
     H: int,
     assets_dir: str,
+    poses_dir: str,
     spec: RenderSpec,
 ) -> None:
     dur = scene.duration
     ease_fn = easing.get(scene.camera.ease)
 
     for layer in scene.layers:
-        asset = layer.asset or os.path.join(assets_dir, scene.id, f"{layer.id}.png")
+        asset = resolve_layer_asset(layer, scene.id, assets_dir, poses_dir)
         z = int(round(layer.depth * 1000)) + _ROLE_BIAS.get(layer.role, 0)
 
         enter_dur = min(ENTER_DEFAULT, dur) if layer.enter != Anim.NONE else 0.0

@@ -176,6 +176,28 @@ The keyframer turns each scene's declarative intent into a concrete timeline:
   times and screen positions, voiceover gets a planned audio path for Phase 5,
   and non-cut transitions are emitted on scene boundaries.
 
+## Hybrid character workflow (AI backgrounds + hand-drawn poses)
+
+Character consistency is the one thing automated generation can't guarantee, so
+the recommended workflow for character-driven videos is a **mix**: the AI draws
+backgrounds and props, and you supply a small set of hand-drawn character
+cut-outs (transparent PNGs), one per pose.
+
+A character layer names a `pose` instead of being generated:
+
+```json
+{ "id": "priyanshu", "role": "character", "character_id": "priyanshu", "pose": "driving", "depth": 0.65 }
+```
+
+That resolves to `art/characters/<character_id>/<pose>.png` (override the base
+with `--poses-dir`). Provided character art is **never AI-drawn and never
+overwritten** — if a pose file is missing, a labelled placeholder is written
+once and you're told where to drop your real PNG. Everything else (backgrounds,
+props) is generated normally. See
+[`examples/save_the_date.json`](examples/save_the_date.json) for a complete
+wedding save-the-date built this way, and
+[GETTING_STARTED.md](GETTING_STARTED.md) for the non-coder walkthrough.
+
 ## The storyboard format
 
 See [`examples/street_food_story.json`](examples/street_food_story.json) for a
@@ -217,6 +239,8 @@ python -m sketchreel.cli info examples/street_food_story.json
 | 4 | Image/layer generation (interface + stub + separate/segment modes) + character consistency | ✅ done |
 | 5 | TTS (interface + silent stub) + voiceover pipeline + live-action trim | ✅ done |
 | 6 | Vision review loop (interface + stub) + `build` orchestrator | ✅ done |
+
+| 7 | Hybrid workflow: AI backgrounds/props + hand-drawn character poses | ✅ done |
 
 The framework is complete end to end with dependency-free stub backends. To
 produce real art/narration/review, add a provider module implementing the

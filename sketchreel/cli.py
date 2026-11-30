@@ -65,7 +65,7 @@ def _cmd_plan(args: argparse.Namespace) -> int:
     for w in warnings:
         print(f"warning: {w}", file=sys.stderr)
 
-    spec = compile_storyboard(sb, assets_dir=args.assets_dir)
+    spec = compile_storyboard(sb, assets_dir=args.assets_dir, poses_dir=args.poses_dir)
     out = args.out or f"out/{sb.project.title.replace(' ', '_').lower()}.renderspec.json"
     save_render_spec(spec, out)
 
@@ -95,7 +95,7 @@ def _cmd_placeholders(args: argparse.Namespace) -> int:
     return 0
 
 
-def _load_spec_or_storyboard(path: str, assets_dir: str):
+def _load_spec_or_storyboard(path: str, assets_dir: str, poses_dir: str = "art/characters"):
     """Return a RenderSpec from either a storyboard file or a RenderSpec JSON.
 
     Returns (spec, storyboard_or_None). The storyboard is returned too so the
@@ -111,14 +111,14 @@ def _load_spec_or_storyboard(path: str, assets_dir: str):
     sb, warnings = load_storyboard_warnings(path)
     for w in warnings:
         print(f"warning: {w}", file=sys.stderr)
-    return compile_storyboard(sb, assets_dir=assets_dir), sb
+    return compile_storyboard(sb, assets_dir=assets_dir, poses_dir=poses_dir), sb
 
 
 def _cmd_render(args: argparse.Namespace) -> int:
     from .render import get_renderer
 
     try:
-        spec, sb = _load_spec_or_storyboard(args.storyboard, args.assets_dir)
+        spec, sb = _load_spec_or_storyboard(args.storyboard, args.assets_dir, args.poses_dir)
     except (StoryboardError, OSError, ValueError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
@@ -130,7 +130,8 @@ def _cmd_render(args: argparse.Namespace) -> int:
             return 1
         from .assets import generate_placeholder_assets
         try:
-            paths = generate_placeholder_assets(sb, assets_dir=args.assets_dir)
+            paths = generate_placeholder_assets(sb, assets_dir=args.assets_dir,
+                                                poses_dir=args.poses_dir)
             print(f"generated {len(paths)} placeholder layer(s)")
         except ImportError as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
@@ -197,7 +198,7 @@ def _cmd_gen_assets(args: argparse.Namespace) -> int:
     try:
         manifest = generate_assets(
             sb, backend, assets_dir=args.assets_dir, mode=args.mode,
-            segmentation=seg, overwrite=args.overwrite,
+            segmentation=seg, overwrite=args.overwrite, poses_dir=args.poses_dir,
         )
     except ImportError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
@@ -284,6 +285,8 @@ def build_parser() -> argparse.ArgumentParser:
     pl.add_argument("-o", "--out", help="output RenderSpec path (default: out/<title>.renderspec.json)")
     pl.add_argument("--assets-dir", default="out/assets",
                     help="where generated layer assets will live (default: out/assets)")
+    pl.add_argument("--poses-dir", default="art/characters",
+                    help="where hand-drawn character poses live (default: art/characters)")
     pl.set_defaults(func=_cmd_plan)
 
     ph = sub.add_parser("placeholders", help="generate placeholder layer art for a preview")
@@ -295,6 +298,8 @@ def build_parser() -> argparse.ArgumentParser:
     rd.add_argument("storyboard", help="a storyboard (.json/.yaml) or a RenderSpec (.json)")
     rd.add_argument("-o", "--out", help="output mp4 (default: out/<title>.mp4)")
     rd.add_argument("--assets-dir", default="out/assets")
+    rd.add_argument("--poses-dir", default="art/characters",
+                    help="where hand-drawn character poses live (default: art/characters)")
     rd.add_argument("--placeholders", action="store_true",
                     help="generate placeholder art first (storyboard input only)")
     rd.add_argument("--renderer", default="moviepy")
@@ -305,6 +310,8 @@ def build_parser() -> argparse.ArgumentParser:
     ga = sub.add_parser("gen-assets", help="generate layer art + character reference sheets")
     ga.add_argument("storyboard")
     ga.add_argument("--assets-dir", default="out/assets")
+    ga.add_argument("--poses-dir", default="art/characters",
+                    help="where hand-drawn character poses live (default: art/characters)")
     ga.add_argument("--backend", default="stub", help="image backend (default: stub)")
     ga.add_argument("--mode", default="separate", choices=["separate", "segment"])
     ga.add_argument("--segmentation", default="stub", help="segmentation backend for --mode segment")

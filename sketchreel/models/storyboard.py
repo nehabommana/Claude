@@ -202,6 +202,10 @@ class Layer:
     enter: Anim = Anim.NONE  # entrance animation
     anim: Optional[PropAnim] = None  # ongoing local motion
     character_id: Optional[str] = None  # set when role == CHARACTER
+    # Hybrid workflow: name a hand-drawn pose for this character. Resolves to a
+    # provided PNG (e.g. art/characters/<character_id>/<pose>.png) instead of
+    # being AI-generated, so the character stays exactly on-model.
+    pose: Optional[str] = None
 
     @classmethod
     def from_dict(cls, d: dict, path: str) -> "Layer":
@@ -216,6 +220,7 @@ class Layer:
             enter=_enum(Anim, d.get("enter", "none"), f"{path}.enter"),
             anim=PropAnim.from_dict(d.get("anim"), f"{path}.anim"),
             character_id=d.get("character_id"),
+            pose=d.get("pose"),
         )
         if role == LayerRole.CHARACTER and not layer.character_id:
             raise StoryboardError(f"{path}.character_id: required when role is 'character'")

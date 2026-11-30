@@ -1,0 +1,151 @@
+{
+  "project": {
+    "title": "Sonali and Priyanshu Save the Date",
+    "width": 720,
+    "height": 1280,
+    "fps": 30
+  },
+  "characters": [
+    {
+      "id": "priyanshu",
+      "name": "Priyanshu",
+      "description": "Young man, dark hair, olive-green shirt over a white tee. Flat digital illustration with soft gradient shading.",
+      "reference_prompt": "character reference sheet, young man, dark hair, olive-green shirt over white tee, flat digital illustration, soft gradients, front and three-quarter views, transparent background"
+    },
+    {
+      "id": "sonali",
+      "name": "Sonali",
+      "description": "Young woman, long dark-brown hair, white shirt. Flat digital illustration with soft gradient shading.",
+      "reference_prompt": "character reference sheet, young woman, long dark-brown hair, white shirt, flat digital illustration, soft gradients, front and three-quarter views, transparent background"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "car_drive",
+      "type": "illustrated",
+      "duration": 10,
+      "description": "The couple drive with layered mountains behind the windscreen.",
+      "camera": { "move": "parallax_drift", "intensity": 0.12 },
+      "characters": ["priyanshu", "sonali"],
+      "layers": [
+        { "id": "sky", "role": "background", "depth": 0.0, "prompt": "flat sky-blue gradient sky, soft painterly texture, vector style" },
+        { "id": "mountains", "role": "background", "depth": 0.2, "prompt": "layered green-blue mountains with mist, flat digital illustration, soft gradients, transparent background" },
+        { "id": "car_interior", "role": "midground", "depth": 0.5, "prompt": "blue car interior and windscreen frame seen from the front, flat illustration, transparent background" },
+        { "id": "priyanshu", "role": "character", "character_id": "priyanshu", "pose": "driving", "depth": 0.65 },
+        { "id": "sonali", "role": "character", "character_id": "sonali", "pose": "passenger", "depth": 0.65 },
+        { "id": "dashboard", "role": "foreground", "depth": 0.9, "prompt": "dark blue car dashboard and bonnet, flat illustration, transparent background" }
+      ]
+    },
+    {
+      "id": "stall_pullback",
+      "type": "illustrated",
+      "duration": 12,
+      "description": "Camera pulls back to reveal the aloo dum street stall.",
+      "camera": { "move": "pull_back", "intensity": 0.2, "ease": "ease_out" },
+      "layers": [
+        { "id": "street_bg", "role": "background", "depth": 0.1, "prompt": "warm earthy indian street with trees and a power pole, flat digital illustration, soft gradients" },
+        { "id": "stall", "role": "midground", "depth": 0.5, "prompt": "indian street food cart with awning and metal bowls of food, teal and white tiles, flat illustration, transparent background" },
+        { "id": "vendor", "role": "midground", "depth": 0.55, "prompt": "friendly moustached vendor in a blue checked shirt behind the stall, flat illustration, transparent background" },
+        { "id": "steam", "role": "prop", "depth": 0.6, "prompt": "soft rising steam wisps, semi-transparent, vector style", "anim": { "type": "steam", "amount": 0.05, "period": 3.0 } }
+      ],
+      "texts": [
+        { "text": "Ishwar Ishwar Aloo Dum Stall", "style": "sans", "position": "0.5,0.62", "start": 2.5, "end": 9.0, "enter": "fade" }
+      ],
+      "transition_out": { "type": "wipe", "direction": "up", "duration": 0.35 }
+    },
+    {
+      "id": "couple_eating",
+      "type": "illustrated",
+      "duration": 10,
+      "description": "The couple stand at the counter and lift their plates.",
+      "camera": { "move": "hold" },
+      "characters": ["priyanshu", "sonali"],
+      "layers": [
+        { "id": "stall_interior", "role": "background", "depth": 0.1, "prompt": "teal stall interior backdrop with sky-blue opening, flat illustration, soft gradient" },
+        { "id": "counter", "role": "foreground", "depth": 0.85, "prompt": "row of large metal pots of food on a counter, flat illustration, transparent background" },
+        { "id": "priyanshu", "role": "character", "character_id": "priyanshu", "pose": "eating", "depth": 0.6, "anim": { "type": "lift_bowl", "amount": 0.05, "period": 2.5 } },
+        { "id": "sonali", "role": "character", "character_id": "sonali", "pose": "eating", "depth": 0.6, "anim": { "type": "lift_bowl", "amount": 0.05, "period": 2.8 } }
+      ],
+      "texts": [
+        { "text": "our foodie adventures", "style": "script", "position": "top", "start": 3.0, "end": 8.0, "enter": "fade" }
+      ]
+    },
+    {
+      "id": "plate_closeup",
+      "type": "illustrated",
+      "duration": 6,
+      "description": "A plate of aloo dum chaat on a radial blue background.",
+      "camera": { "move": "push_in", "intensity": 0.08 },
+      "layers": [
+        { "id": "rays", "role": "background", "depth": 0.0, "prompt": "radial blue sunburst rays background, flat vector style" },
+        { "id": "plate", "role": "prop", "depth": 0.6, "prompt": "paper plate of indian aloo dum chaat with onions, held by a hand, flat digital illustration with painterly texture, transparent background", "anim": { "type": "bob", "amount": 0.02, "period": 2.0 } }
+      ],
+      "transition_out": { "type": "cut" }
+    },
+    {
+      "id": "apart",
+      "type": "illustrated",
+      "duration": 10,
+      "description": "Sonali looks up as a plane passes; Priyanshu faded behind her (missing each other).",
+      "camera": { "move": "parallax_drift", "intensity": 0.08 },
+      "characters": ["priyanshu", "sonali"],
+      "layers": [
+        { "id": "sky", "role": "background", "depth": 0.0, "prompt": "flat sky-blue gradient sky, soft texture, vector style" },
+        { "id": "priyanshu_faded", "role": "character", "character_id": "priyanshu", "pose": "faded", "depth": 0.3 },
+        { "id": "airplane", "role": "prop", "depth": 0.5, "enter": "slide_left", "prompt": "small passenger airplane taking off, flat illustration, transparent background" },
+        { "id": "sonali", "role": "character", "character_id": "sonali", "pose": "looking", "depth": 0.7 }
+      ]
+    },
+    {
+      "id": "fridge_note",
+      "type": "illustrated",
+      "duration": 10,
+      "description": "Sonali finds a handwritten note on the fridge.",
+      "camera": { "move": "hold" },
+      "characters": ["sonali"],
+      "layers": [
+        { "id": "kitchen", "role": "background", "depth": 0.1, "prompt": "simple kitchen wall, flat illustration, soft gradient" },
+        { "id": "fridge", "role": "midground", "depth": 0.45, "prompt": "open fridge door with shelves, flat illustration, transparent background" },
+        { "id": "sonali", "role": "character", "character_id": "sonali", "pose": "at_fridge", "depth": 0.7 }
+      ],
+      "texts": [
+        { "text": "Dear Sonali,\nMade you some samosas & fruit custard\nto have if you ever miss our\nfoodie adventures!\n\u2665 Priyanshu", "style": "script", "position": "0.3,0.3", "start": 2.0, "end": 9.5, "enter": "fade" }
+      ],
+      "transition_out": { "type": "fade", "duration": 0.5 }
+    },
+    {
+      "id": "announce",
+      "type": "illustrated",
+      "duration": 8,
+      "description": "End card: the couple with the announcement.",
+      "camera": { "move": "hold" },
+      "characters": ["priyanshu", "sonali"],
+      "layers": [
+        { "id": "card_bg", "role": "background", "depth": 0.0, "prompt": "flat sky-blue background, soft vignette, vector style" },
+        { "id": "priyanshu", "role": "character", "character_id": "priyanshu", "pose": "endcard", "depth": 0.6, "enter": "fade" },
+        { "id": "sonali", "role": "character", "character_id": "sonali", "pose": "endcard", "depth": 0.6, "enter": "fade" }
+      ],
+      "texts": [
+        { "text": "Sonali & Priyanshu", "style": "script", "position": "0.5,0.18", "start": 0.8, "end": 7.5, "enter": "fade" },
+        { "text": "are getting married", "style": "serif", "position": "0.5,0.3", "start": 1.6, "end": 7.5, "enter": "fade" }
+      ]
+    },
+    {
+      "id": "save_date",
+      "type": "illustrated",
+      "duration": 10,
+      "description": "End card: Save the Date.",
+      "camera": { "move": "hold" },
+      "characters": ["priyanshu", "sonali"],
+      "layers": [
+        { "id": "card_bg", "role": "background", "depth": 0.0, "prompt": "flat sky-blue background, soft vignette, vector style" },
+        { "id": "priyanshu", "role": "character", "character_id": "priyanshu", "pose": "endcard", "depth": 0.6 },
+        { "id": "sonali", "role": "character", "character_id": "sonali", "pose": "endcard", "depth": 0.6 }
+      ],
+      "texts": [
+        { "text": "Save the Date", "style": "script", "position": "0.5,0.12", "start": 0.6, "end": 9.5, "enter": "fade" },
+        { "text": "12th February 2026", "style": "serif", "position": "0.5,0.26", "start": 1.4, "end": 9.5, "enter": "fade" }
+      ]
+    }
+  ]
+}

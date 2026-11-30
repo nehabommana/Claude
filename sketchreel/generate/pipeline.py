@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from typing import Optional
 
 from ..models import LayerRole, SceneType, Storyboard
+from ..paths import DEFAULT_POSES_DIR, is_provided_art, resolve_layer_asset
 from .base import GenRequest, ImageBackend
 from .segment import SegmentationBackend, StubSegmentation
 
@@ -60,6 +61,7 @@ def generate_assets(
     only_scene: Optional[str] = None,
     seed_salt: int = 0,
     skip_characters: bool = False,
+    poses_dir: str = DEFAULT_POSES_DIR,
 ) -> GenManifest:
     """Generate assets for a storyboard.
 
@@ -121,11 +123,27 @@ def generate_assets(
 
         for layer in scene.layers:
             key = f"{scene.id}:{layer.id}"
-            # Respect an explicit, existing asset.
-            if layer.asset and os.path.exists(layer.asset):
-                manifest.layers[key] = layer.asset
+            out = resolve_layer_asset(layer, scene.id, assets_dir, poses_dir)
+
+            # Provided art (explicit asset or a hand-drawn character pose) is the
+            # user's, never AI-drawn and never overwritten. If it's missing we
+            # drop in a placeholder once so previews still work.
+            if is_provided_art(layer):
+                if os.path.exists(out):
+                    manifest.layers[key] = out
+                    continue
+                backend.generate_layer(GenRequest(
+                    prompt=layer.prompt or f"placeholder for {layer.id}",
+                    out_path=out, width=W, height=H, role=layer.role.value,
+                    seed=_seed_for(scene.id, layer.id),
+                ))
+                manifest.layers[key] = out
+                manifest.notes.append(
+                    f"scene '{scene.id}' layer '{layer.id}': provided art missing at "
+                    f"{out}; wrote a placeholder (drop your real PNG there)"
+                )
                 continue
-            out = os.path.join(assets_dir, scene.id, f"{layer.id}.png")
+
             if os.path.exists(out) and not overwrite:
                 manifest.layers[key] = out
                 manifest.skipped.append(out)
